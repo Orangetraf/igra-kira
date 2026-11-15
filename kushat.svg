@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#FFF3DE"/>
+      <stop offset="100%" stop-color="#FFE3CF"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="320" rx="28" fill="url(#bg)"/>
+
+  <!-- пар -->
+  <g stroke="#E9C9A8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.7">
+    <path d="M165 70 q-14 -16 0 -32 q14 -16 0 -32"/>
+    <path d="M205 64 q-14 -16 0 -32 q14 -16 0 -32"/>
+    <path d="M245 70 q-14 -16 0 -32 q14 -16 0 -32"/>
+  </g>
+
+  <!-- вилка -->
+  <g fill="#C9A66B">
+    <rect x="60" y="150" width="9" height="120" rx="4"/>
+    <rect x="48" y="120" width="7" height="46" rx="3"/>
+    <rect x="61" y="120" width="7" height="46" rx="3"/>
+    <rect x="74" y="120" width="7" height="46" rx="3"/>
+    <rect x="48" y="150" width="33" height="12" rx="6"/>
+  </g>
+  <!-- нож -->
+  <g fill="#C9A66B">
+    <rect x="332" y="150" width="9" height="120" rx="4"/>
+    <path d="M331 120 q18 6 14 50 l-14 0 z"/>
+  </g>
+
+  <!-- тарелка -->
+  <ellipse cx="200" cy="190" rx="118" ry="92" fill="#ECECEC"/>
+  <ellipse cx="200" cy="186" rx="118" ry="92" fill="#FFFFFF"/>
+  <ellipse cx="200" cy="186" rx="86" ry="66" fill="#F4F4F4"/>
+
+  <!-- яичница -->
+  <path d="M150 175 q-22 -2 -18 22 q-18 8 -2 26 q-4 22 22 18 q14 14 30 -2 q22 6 22 -18 q14 -16 -4 -28 q2 -22 -22 -20 q-14 -12 -28 2 z" fill="#FFFFFF" stroke="#F0E2C8" stroke-width="3"/>
+  <circle cx="172" cy="196" r="20" fill="#FFC93C"/>
+  <circle cx="166" cy="190" r="6" fill="#FFE08A" opacity="0.8"/>
+
+  <!-- помидоры -->
+  <circle cx="246" cy="170" r="17" fill="#F2674F"/>
+  <circle cx="246" cy="170" r="9" fill="#FF8A6F"/>
+  <circle cx="252" cy="206" r="15" fill="#F2674F"/>
+  <circle cx="252" cy="206" r="8" fill="#FF8A6F"/>
+
+  <!-- огурчик -->
+  <circle cx="214" cy="226" r="14" fill="#8FCB6A"/>
+  <circle cx="214" cy="226" r="7" fill="#C7E8AE"/>
+  <circle cx="186" cy="232" r="12" fill="#8FCB6A"/>
+  <circle cx="186" cy="232" r="6" fill="#C7E8AE"/>
+
+  <!-- лисёнок-подсказка -->
+  <text x="316" y="300" font-size="34">🦊</text>
+</svg>
