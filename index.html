@@ -758,7 +758,8 @@ function stopVoice(){
   if(voiceEl){ voiceEl.pause(); voiceEl=null; }
   if('speechSynthesis' in window) speechSynthesis.cancel();
 }
-function say(text, ids, onDone){
+/* rate — доп. множитель скорости (рассказ и факты идут на 10% быстрее) */
+function say(text, ids, onDone, rate=1){
   stopVoice();
   const seq=voiceSeq, done=()=>{ if(seq===voiceSeq && onDone) onDone(); };
   if(ids){
@@ -767,7 +768,7 @@ function say(text, ids, onDone){
     const play=i=>{
       if(seq!==voiceSeq) return;
       if(i>=list.length){ done(); return; }
-      const a=new Audio('narody/audio/'+list[i]+'.mp3?v='+AUDIO_V); voiceEl=a; a.playbackRate=VRATE;
+      const a=new Audio('narody/audio/'+list[i]+'.mp3?v='+AUDIO_V); voiceEl=a; a.playbackRate=VRATE*rate;
       a.onended=()=>play(i+1);
       a.onerror=fail;
       a.play().catch(fail);
@@ -994,7 +995,7 @@ function showFact(q){
   const btn=$('praiseBtn'); btn.disabled=true; btn.textContent='🔊 Слушаем…';
   const unlock=()=>{ if(!btn.disabled) return; btn.disabled=false; btn.textContent='Дальше ▶'; };
   clearTimeout(showFact._t); showFact._t=setTimeout(unlock, 4000 + q.factVoice.length*90);
-  say(q.factVoice, [ok, q.factAudio], ()=>setTimeout(unlock, 400));
+  say(q.factVoice, [ok, q.factAudio], ()=>setTimeout(unlock, 400), 1.1);
 }
 
 /* ===================== РАССКАЗ «УЗНАЁМ» ===================== */
@@ -1017,7 +1018,7 @@ function storyCard(){
   const btn=$('stNext'); btn.disabled=true; btn.textContent='🔊 Слушаем…';
   const unlock=()=>{ if(!btn.disabled) return; btn.disabled=false; btn.textContent= last ? 'Играть! ▶' : 'Дальше ▶'; };
   clearTimeout(storyCard._t); storyCard._t=setTimeout(unlock, 4000 + c.voice.length*90);
-  setTimeout(()=>{ if($('story').classList.contains('on')) say(c.voice, c.audio, ()=>setTimeout(unlock,400)); }, 300);
+  setTimeout(()=>{ if($('story').classList.contains('on')) say(c.voice, c.audio, ()=>setTimeout(unlock,400), 1.1); }, 300);
 }
 $('stNext').onclick=()=>{
   if($('stNext').disabled) return;
@@ -1025,7 +1026,7 @@ $('stNext').onclick=()=>{
   if(story.i < story.cards.length-1){ story.i++; storyCard(); return; }
   showScreen('stage'); render();
 };
-$('stAgain').onclick=()=>{ const c=story.cards[story.i]; say(c.voice, c.audio); };
+$('stAgain').onclick=()=>{ const c=story.cards[story.i]; say(c.voice, c.audio, null, 1.1); };
 
 /* ===================== ЧТО? ГДЕ? КОГДА? ===================== */
 const CG_SECTORS=12, CG_WIN=6;
@@ -1207,7 +1208,7 @@ function confetti(n=60){
 }
 
 /* ===================== ПРИВЯЗКА СОБЫТИЙ ===================== */
-$('startBtn').onclick=()=>{ audio(); say('Привет! Я фея. Давай играть!'); showScreen('menu'); };
+$('startBtn').onclick=()=>{ audio(); say('Привет! Я фея. Давай играть!', 'hi'); showScreen('menu'); };
 $('homeBtn').onclick=()=>{
   stopVoice();
   if($('stage').classList.contains('on') || $('story').classList.contains('on')) showScreen('levelPick');  // из игры → к выбору уровня
