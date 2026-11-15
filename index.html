@@ -69,14 +69,8 @@
   #intro{justify-content:center; align-items:center; text-align:center; padding:24px;}
   #intro .fox{height:clamp(120px,26vh,220px); animation:bob 2.6s ease-in-out infinite;}
   img.fox{width:auto; object-fit:contain; display:block; margin:0 auto;}
-  /* выбор героини */
-  .hero-pick{display:flex; gap:clamp(10px,2.4vw,22px); justify-content:center; margin:0 0 1.2em; flex-wrap:wrap;}
-  .hero-card{border:4px solid transparent; background:var(--paper); border-radius:24px; padding:10px 14px 6px; cursor:pointer;
              box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center; gap:4px; font-family:'Baloo 2'; font-weight:700;
              font-size:clamp(15px,3vw,20px); color:var(--ink); transition:transform .15s;}
-  .hero-card img{height:clamp(90px,20vh,170px); width:auto;}
-  .hero-card.sel{border-color:var(--accent); transform:scale(1.06);}
-  .hero-card:active{transform:scale(.96);}
   #intro h1{font-family:'Baloo 2'; font-weight:800; font-size:clamp(30px,7vw,52px); margin:.2em 0 .1em;}
   #intro p{color:var(--muted); font-size:clamp(16px,3.4vw,22px); margin:0 0 1.4em; max-width:18em;}
   .big-btn{
@@ -90,7 +84,7 @@
   /* menu */
   #menu{padding:clamp(12px,3vw,30px); gap:16px; overflow-y:auto; align-items:center;}
   #menu .mhead{text-align:center;}
-  #menu .mhead .fox{height:clamp(70px,14vh,110px); cursor:pointer;}
+  #menu .mhead .fox{height:clamp(70px,14vh,110px);}
   #menu .mhead h2{font-family:'Baloo 2'; font-weight:700; font-size:clamp(22px,5vw,32px); margin:.1em 0 0;}
   #menu .mhead p{color:var(--muted); margin:.2em 0 0; font-size:clamp(14px,3vw,18px);}
   .cards{width:100%; max-width:560px; display:flex; flex-direction:column; gap:16px;}
@@ -345,16 +339,16 @@
 
   <!-- INTRO -->
   <section class="screen on" id="intro">
+    <img class="fox hero" data-pose="wave" alt="">
     <h1>Учимся играя</h1>
-    <p>Привет! Выбери, с кем будешь играть</p>
-    <div class="hero-pick" id="heroPick"></div>
+    <p>Привет! Я фея. Давай поиграем вместе?</p>
     <button class="big-btn" id="startBtn">Начать ▶</button>
   </section>
 
   <!-- MENU -->
   <section class="screen" id="menu">
     <div class="mhead">
-      <img class="fox hero" data-pose="idle" id="menuHero" alt="" title="Сменить героиню">
+      <img class="fox hero" data-pose="idle" alt="">
       <h2>Что будем учить?</h2>
       <p>Выбери, во что поиграть</p>
     </div>
@@ -797,29 +791,12 @@ function ttsSay(text, onEnd){
 const $=id=>document.getElementById(id);
 let SECT=null, curLevels=[], li=0, qi=0, locked=false;
 /* ===================== ГЕРОИНЯ ===================== */
-const HEROES={ princessa:{name:'Принцесса'}, feya:{name:'Фея'}, shkolnica:{name:'Школьница'} };
-let hero=localStorage.getItem('fox_hero'); if(!HEROES[hero]) hero='princessa';
+const hero='feya';   // Кира выбрала фею (запасные принцесса/школьница — в geroi/src/zapas)
 const heroSrc=(pose)=>'geroi/'+hero+'_'+pose+'.png';
 function setPose(img,pose){ img.dataset.pose=pose; img.src=heroSrc(pose); }
-function applyHero(){
-  document.querySelectorAll('img.hero').forEach(img=>setPose(img, img.dataset.pose||'idle'));
-  document.querySelectorAll('.hero-card').forEach(c=>c.classList.toggle('sel', c.dataset.hero===hero));
-  // прогреваем остальные позы, чтобы реакция не моргала
-  ['happy','oops','think','wave'].forEach(p=>{ const i=new Image(); i.src=heroSrc(p); });
-}
-function chooseHero(key){ hero=key; localStorage.setItem('fox_hero',key); applyHero(); }
-(function buildHeroPick(){
-  const box=$('heroPick');
-  Object.entries(HEROES).forEach(([key,h])=>{
-    const c=document.createElement('button'); c.className='hero-card'; c.dataset.hero=key;
-    const im=document.createElement('img'); im.src='geroi/'+key+'_wave.png'; im.alt=h.name;
-    c.append(im, document.createTextNode(h.name));
-    c.onclick=()=>{ audio(); chooseHero(key); say('Привет! Я '+h.name.toLowerCase()+'. Давай играть!'); };
-    box.appendChild(c);
-  });
-  applyHero();
-})();
-$('menuHero').onclick=()=>{ stopVoice(); showScreen('intro'); };
+document.querySelectorAll('img.hero').forEach(img=>setPose(img, img.dataset.pose||'idle'));
+// прогреваем остальные позы, чтобы реакция не моргала
+['idle','happy','oops','think','wave'].forEach(p=>{ const i=new Image(); i.src=heroSrc(p); });
 const reactImg=()=>$('foxReact').querySelector('img');
 
 let stars = Number(localStorage.getItem('fox_stars')||0);
@@ -1230,7 +1207,7 @@ function confetti(n=60){
 }
 
 /* ===================== ПРИВЯЗКА СОБЫТИЙ ===================== */
-$('startBtn').onclick=()=>{ audio(); say('Давай играть!'); showScreen('menu'); };
+$('startBtn').onclick=()=>{ audio(); say('Привет! Я фея. Давай играть!'); showScreen('menu'); };
 $('homeBtn').onclick=()=>{
   stopVoice();
   if($('stage').classList.contains('on') || $('story').classList.contains('on')) showScreen('levelPick');  // из игры → к выбору уровня
@@ -1250,7 +1227,7 @@ async function checkMessage(){
     const text = (await r.text()).trim();
     if(!text) return;
     // команда удалённого обновления: "/обнови" (с любым номером для повторов)
-    if(/^\/(обнови|reload)\b/i.test(text)){
+    if(/^\/(обнови|reload)(\s|$)/i.test(text)){
       if(localStorage.getItem('fox_cmd') !== text){
         localStorage.setItem('fox_cmd', text);
         location.reload();
