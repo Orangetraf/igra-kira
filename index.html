@@ -158,6 +158,11 @@
   .ans.good{background:var(--good); color:#fff; box-shadow:0 6px 0 var(--good-ink); animation:pop .3s;}
   .ans.bad{animation:shake .4s;}
   .ans.dim{opacity:.45;}
+  .ans.say-flip{flex:0 0 auto; min-width:min(80vw,560px);}
+  .say-card{background:var(--accent-soft); color:var(--accent-ink); border-radius:24px; padding:clamp(14px,3vw,22px) 24px;
+    font-size:clamp(22px,5vw,36px); font-weight:800; text-align:center; max-width:min(88vw,640px); animation:pop .35s; line-height:1.2;}
+  .say-row{display:flex; gap:14px; justify-content:center; flex-wrap:wrap;}
+  .say-row .ans.dim{opacity:.85; background:#FFF1C9;}
   .ans:disabled{cursor:default;}
 
   .fox-react{height:clamp(100px,28vh,200px); display:flex; align-items:center; justify-content:center; transition:transform .2s;}
@@ -373,6 +378,11 @@
         <div class="sc-text"><h3>Народы России</h3><p>Дома, угощения, праздники, промыслы</p></div>
         <div class="sc-arrow">›</div>
       </button>
+      <button class="section-card" data-sec="kostyum" style="background:#C9402B">
+        <div class="sc-icon">🧵</div>
+        <div class="sc-text"><h3>Народный костюм</h3><p>Фея Стежка и Сундук Времени</p></div>
+        <div class="sc-arrow">›</div>
+      </button>
       <button class="section-card" id="chgkCard" style="background:#2c3a63">
         <div class="sc-icon">🦉</div>
         <div class="sc-text"><h3>Что? Где? Когда?</h3><p>Играем всей семьёй: волчок и минута</p></div>
@@ -394,6 +404,7 @@
       <div class="cg-row">
         <button class="cg-btn" id="cgSpin">Крутить волчок 🌀</button>
         <button class="cg-btn alt" id="cgNew">Новая игра</button>
+        <button class="cg-btn alt" id="cgTheme">Тема: Народы</button>
       </div>
     </div>
     <div id="cgCard">
@@ -475,6 +486,7 @@
 <div id="confetti"></div>
 
 <script src="narody/data.js"></script>
+<script src="kostyum/data.js"></script>
 <script>
 /* ===================== ХЕЛПЕРЫ ===================== */
 const rand  = (a,b)=> a + Math.floor(Math.random()*(b-a+1));
@@ -707,24 +719,42 @@ function sections(){
       { tag:'Что лишнее: 5',    accent:'#C9913B', ink:'#7a571c', soft:'#F6ECDA', qs:mk(qOdd5,5) },
       { tag:'Всё вместе',       accent:'#7B61C9', ink:'#3C3489', soft:'#EEEDFE', qs:mk(qLogicMix,6) },
     ]},
-    narody: { title:'Народы России', key:'narody',
-      levels: window.NARODY ? NARODY.levels.map(lv=>({...lv, src:lv.qs, qs:[...shuffle(lv.qs.map(narodQ)), ...checkQs(lv)]})) : [] },
+    narody: { title:'Народы России', key:'narody', bank:window.NARODY, levels: bankLevels(window.NARODY) },
+    kostyum: { title:'Народный костюм', key:'kostyum', bank:window.KOSTYUM, levels: bankLevels(window.KOSTYUM) },
   };
 }
 
-// вопрос из банка «Народы России» → формат игры (первый вариант в банке — правильный)
+// банк (Народы / Костюм) → уровни игры. base — папка банка: картинки <base>/img, звук <base>/audio
+function bankLevels(B){
+  if(!B) return [];
+  const base=B.base||'narody';
+  return B.levels.map(lv=>({...lv, base, src:lv.qs, qs:[...shuffle(lv.qs.map(q=>narodQ(q,base))), ...checkQs(lv,B)]}));
+}
+// id записи → аргумент для say(): для narody — как есть, для других банков — путь с папкой
+const aid=(base,id)=> base==='narody' ? id : base+'/audio/'+id;
+const imgPath=(base,img)=> (base||'narody')+'/img/'+img+'.jpg';
+// вопрос из банка → формат игры (первый вариант в банке — правильный)
 const isEmoji = s => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
-function narodQ(q){
-  return { prompt:q.p, voice:q.v||q.p, audio:q.id, img:q.img, cells:[], answer:q.o[0], opts:[...q.o],
-    txt:!q.o.every(isEmoji), fact:q.f, factVoice:q.fv||q.f, factAudio:q.id+'_f' };
+function narodQ(q,base='narody'){
+  return { prompt:q.p, voice:q.v||q.p, audio:aid(base,q.id), img:q.img, base, cells:[], answer:q.o[0], opts:[...q.o],
+    txt:!q.o.every(isEmoji), fact:q.f, factVoice:q.fv||q.f, factAudio:aid(base,q.id+'_f'),
+    hint:q.h, hintAudio:q.h?aid(base,q.id+'_h'):null };
 }
-// проверка в конце уровня: 3 вопроса по фактам из пояснений этого уровня
+// проверка в конце уровня: 3 вопроса по фактам этого уровня.
+// o — выбор из вариантов; a — «скажи вслух»: ребёнок отвечает голосом, переворачивает карточку и сам отмечает
 const CHECK_N=3;
-function checkQs(lv){
-  const ch=NARODY.checks||{};
+function checkQs(lv,B){
+  const ch=B.checks||{}, base=B.base||'narody';
   return shuffle(lv.qs.filter(q=>ch[q.id])).slice(0,CHECK_N).map((q,i)=>{ const k=ch[q.id];
-    return { prompt:k.p, voice:k.p, audio:q.id+'_k', cells:[], answer:k.o[0], opts:[...k.o], txt:true, check:true, intro:i===0 }; });
+    const c={ prompt:k.p, voice:k.p, audio:aid(base,q.id+'_k'), cells:[], base, txt:true, check:true, intro:i===0 };
+    if(k.o){ c.answer=k.o[0]; c.opts=[...k.o]; }
+    else { c.say=true; c.answer=k.a; c.opts=[]; c.ansAudio=aid(base,q.id+'_ka'); }
+    return c; });
 }
+// фраза банка текущего раздела: [текст, id записи]
+function ph(key, fallback){ const B=SECT&&SECT.bank; const t=B&&B.phrases&&B.phrases[key];
+  if(!t) return [fallback, null];
+  return [t, B.base==='narody' ? key : aid(B.base,'ph_'+key)]; }
 
 /* ===================== ЗВУК ===================== */
 let AC=null;
@@ -768,7 +798,7 @@ function say(text, ids, onDone, rate=1){
     const play=i=>{
       if(seq!==voiceSeq) return;
       if(i>=list.length){ done(); return; }
-      const a=new Audio('narody/audio/'+list[i]+'.mp3?v='+AUDIO_V); voiceEl=a; a.playbackRate=VRATE*rate;
+      const a=new Audio((list[i].includes('/')?list[i]:'narody/audio/'+list[i])+'.mp3?v='+AUDIO_V); voiceEl=a; a.playbackRate=VRATE*rate;
       a.onended=()=>play(i+1);
       a.onerror=fail;
       a.play().catch(fail);
@@ -854,7 +884,9 @@ function showScreen(name){
 function openSection(key){
   const data=sections()[key]; if(!data) return;
   SECT=data; curLevels=data.levels; li=0; qi=0;
-  buildLevelPick(data); showScreen('levelPick');
+  buildLevelPick(data);
+  if(data.bank && data.bank.intro && !data._introShown){ data._introShown=true; showIntro(data); return; }
+  showScreen('levelPick');
 }
 
 function buildLevelPick(data){
@@ -881,12 +913,20 @@ function render(){
   locked=false;
   const lv=curLevels[li]; const q=lv.qs[qi];
   applyAccent(lv);
-  if(qi===0 && lv.src && lv.story!==false && !lv._storyShown){ lv._storyShown=true; showStory(lv); return; }
-  $('levelTag').textContent = q.check ? 'Проверка 🧠' : lv.tag;
+  if(qi===0 && lv.src && (lv.story!==false || lv.plot) && !lv._storyShown){ lv._storyShown=true; showStory(lv); return; }
+  $('levelTag').textContent = q.check ? 'Проверка 🧠' : (q.again ? 'Ещё разок 🔁' : lv.tag);
   if(q.intro && !q._introShown){
     q._introShown=true;
-    showPraise('Проверка! 🧠', 'Вспомни, что я рассказывала. Три вопроса!', ()=>{ $('praise').classList.remove('on'); render(); }, 'Поехали ▶');
-    say('Проверка! Вспомни, что я рассказывала.', 'chk');
+    const [t,a]=ph('chk','Проверка! Вспомни, что я рассказывала.');
+    showPraise('Проверка! 🧠', t, ()=>{ $('praise').classList.remove('on'); render(); }, 'Поехали ▶');
+    say(t, a);
+    return;
+  }
+  if(q.again && !q._againShown){
+    q._againShown=true;
+    const [t,a]=ph('again','А теперь ещё раз то, что было трудно.');
+    showPraise('Ещё разок 🔁', t, ()=>{ $('praise').classList.remove('on'); render(); }, 'Давай ▶');
+    say(t, a);
     return;
   }
 
@@ -904,10 +944,11 @@ function render(){
   const ex=$('example'); ex.innerHTML='';
   q.cells.forEach(c=>{ const d=document.createElement('div');
     d.className='cell '+c.t; d.textContent=c.v; if(c.t==='slot') d._slot=true; ex.appendChild(d); });
-  if(q.img){ const im=document.createElement('img'); im.className='qimg'; im.src='narody/img/'+q.img+'.jpg'; im.alt=''; ex.appendChild(im); }
+  if(q.img){ const im=document.createElement('img'); im.className='qimg'; im.src=imgPath(q.base,q.img); im.alt=''; ex.appendChild(im); }
 
   // ответы
   const ansBox=$('answers'); ansBox.innerHTML='';
+  if(q.say){ renderSay(q, ansBox); return; }
   shuffle([...q.opts]).forEach(v=>{
     const b=document.createElement('button');
     b.className='ans'+(q.txt?' txt':''); b.textContent=v; b.dataset.v=v;
@@ -916,6 +957,33 @@ function render(){
 
   clearTimeout(render._t);
   render._t=setTimeout(()=> say(q.voice, q.audio), 350);
+}
+
+/* проверка «скажи вслух»: ответить голосом → перевернуть карточку → услышать ответ → отметить сама */
+function renderSay(q, box){
+  const flip=document.createElement('button'); flip.className='ans txt say-flip'; flip.disabled=true;
+  flip.textContent='🔊 Слушаем…'; box.appendChild(flip);
+  const unlock=()=>{ if(!flip.disabled) return; flip.disabled=false; flip.textContent='Скажи ответ вслух и переверни 🔄'; };
+  // открывается через 3 с после конца вопроса — время вспомнить
+  clearTimeout(render._t);
+  render._t=setTimeout(()=> say(q.voice, q.audio, ()=>setTimeout(unlock,3000)), 350);
+  clearTimeout(renderSay._t); renderSay._t=setTimeout(unlock, 6000 + q.voice.length*90);
+  flip.onclick=()=>{
+    if(flip.disabled) return; clearTimeout(renderSay._t);
+    box.innerHTML='';
+    const card=document.createElement('div'); card.className='say-card'; card.textContent=q.answer; box.appendChild(card);
+    const row=document.createElement('div'); row.className='say-row';
+    const yes=document.createElement('button'); yes.className='ans txt good'; yes.textContent='Я угадала ⭐';
+    const no=document.createElement('button'); no.className='ans txt dim'; no.textContent='Забыла 🤔';
+    row.append(yes,no); box.appendChild(row);
+    yes.disabled=no.disabled=true;
+    const open=()=>{ yes.disabled=no.disabled=false; };
+    say(q.answer, q.ansAudio, ()=>setTimeout(open,300));
+    setTimeout(open, 2500 + q.answer.length*90);
+    yes.onclick=()=>{ if(locked) return; locked=true; const fox=$('foxReact'); fox.className='fox-react happy'; setPose(reactImg(),'happy');
+      setStars(stars+1); playGood(); reward(yes); scheduleNext(1200); };
+    no.onclick=()=>{ if(locked) return; locked=true; setPose(reactImg(),'think'); say('Ничего, теперь запомнишь!'); scheduleNext(1500); };
+  };
 }
 
 function answer(btn,q){
@@ -935,7 +1003,10 @@ function answer(btn,q){
     btn.classList.add('bad'); btn.disabled=true;
     const fox=$('foxReact'); fox.className='fox-react oops'; setPose(reactImg(),'oops');
     setTimeout(()=>{ if(!locked) setPose(reactImg(),'think'); }, 1200);
-    playWrong(); say('Почти! Попробуй ещё.', q.audio ? 'try' : null);
+    q.missed=true;
+    playWrong();
+    if(q.hint){ const [t,a]=ph('try','Почти! Послушай подсказку.'); say(t+' '+q.hint, a&&q.hintAudio ? [a,q.hintAudio] : null); }
+    else say('Почти! Попробуй ещё.', q.audio ? 'try' : null);
     setTimeout(()=>btn.classList.remove('bad'),400);
   }
 }
@@ -955,6 +1026,12 @@ function next(){
   if(pendingSticker){ showSticker(next); return; }
   qi++;
   const lv=curLevels[li];
+  // перед проверкой — ещё раз те вопросы, где была ошибка (только в банках с фразой again)
+  if(qi < lv.qs.length && lv.qs[qi].intro && !lv._againDone && SECT.bank && SECT.bank.phrases && SECT.bank.phrases.again){
+    lv._againDone=true;
+    const missed=lv.qs.slice(0,qi).filter(x=>x.missed && !x.again).map(x=>({...x, missed:false, again:true, fact:null}));
+    if(missed.length) lv.qs.splice(qi,0,...shuffle(missed));
+  }
   if(qi < lv.qs.length){ render(); return; }
   li++;
   if(li < curLevels.length) levelDone();
@@ -966,14 +1043,14 @@ function levelDone(){
   confetti();
   playWin();
   showPraise('Уровень пройден!', 'Здорово! Идём дальше?', ()=>{ $('praise').classList.remove('on'); render(); }, 'Дальше ▶');
-  say('Молодец! Уровень пройден!', SECT.key ? 'lvl' : null);
+  const [t,a]=ph('lvl','Молодец! Уровень пройден!'); say(t, a);
 }
 
 function sectionDone(){
   confetti();
   playWin();
   showPraise('Ты справился!', 'Все уровни пройдены. Вернёмся в меню?', ()=>{ $('praise').classList.remove('on'); goMenu(); }, 'В меню 🏠');
-  say('Ура! Ты прошла все задания! Молодец!', SECT.key ? 'win' : null);
+  const [t,a]=ph('win','Ура! Ты прошла все задания! Молодец!'); say(t, a);
 }
 
 function showPraise(title,text,onBtn,btnLabel){
@@ -1002,15 +1079,30 @@ function showFact(q){
 // Перед уровнем: карточки «картинка + факт», голос читает, «Дальше» — только после прослушивания.
 let story=null;
 function showStory(lv){
-  story={ lv, i:0, cards: lv.src.map(q=>({ img:q.img, emoji:q.img?null:(q.e||(q.o.every(isEmoji)?q.o[0]:lv.icon)),
-    text:q.f, voice:q.fv||q.f, audio:q.id+'_f' })) };
+  const base=lv.base||'narody'; let cards;
+  if(lv.story || lv.plot){
+    cards=[];
+    if(lv.plot) cards.push({ emoji:lv.icon, text:lv.plot.t, voice:lv.plot.t, audio:aid(base,lv.plot.id), base });
+    (lv.story||[]).forEach(c=>cards.push({ img:c.img, text:c.t, voice:c.t, audio:aid(base,c.id), base }));
+  } else {
+    cards=lv.src.map(q=>({ img:q.img, emoji:q.img?null:(q.e||(q.o.every(isEmoji)?q.o[0]:lv.icon)),
+      text:q.f, voice:q.fv||q.f, audio:aid(base,q.id+'_f'), base }));
+  }
+  story={ lv, i:0, cards };
   $('stTag').textContent='📖 Узнаём: '+lv.tag;
+  showScreen('story'); storyCard();
+}
+// вступление раздела (сюжет): одна карточка, потом выбор уровня
+function showIntro(data){
+  const B=data.bank, c=B.intro;
+  story={ i:0, then:'levelPick', cards:[{ img:c.img, text:c.t, voice:c.t, audio:aid(B.base,c.id), base:B.base }] };
+  $('stTag').textContent='📖 '+data.title;
   showScreen('story'); storyCard();
 }
 function storyCard(){
   const c=story.cards[story.i], last=story.i===story.cards.length-1;
   const m=$('stMedia'); m.innerHTML='';
-  if(c.img){ const im=document.createElement('img'); im.src='narody/img/'+c.img+'.jpg'; im.alt=''; m.appendChild(im); }
+  if(c.img){ const im=document.createElement('img'); im.src=imgPath(c.base,c.img); im.alt=''; m.appendChild(im); }
   else { const e=document.createElement('div'); e.className='st-emoji'; e.textContent=c.emoji; m.appendChild(e); }
   $('stText').textContent=c.text;
   const dots=$('stDots'); dots.innerHTML='';
@@ -1024,6 +1116,7 @@ $('stNext').onclick=()=>{
   if($('stNext').disabled) return;
   stopVoice(); clearTimeout(storyCard._t);
   if(story.i < story.cards.length-1){ story.i++; storyCard(); return; }
+  if(story.then){ showScreen(story.then); return; }
   showScreen('stage'); render();
 };
 $('stAgain').onclick=()=>{ const c=story.cards[story.i]; say(c.voice, c.audio, null, 1.1); };
@@ -1033,9 +1126,14 @@ const CG_SECTORS=12, CG_WIN=6;
 let cg=null;                       // {sectors:[{kind,q,done}], zn, zr, rot, cur, hint, busy}
 let cgTimerId=null;
 
+const CG_BANKS=[['Народы',window.NARODY],['Костюм',window.KOSTYUM]].filter(b=>b[1]);
+let cgBank=Number(localStorage.getItem('fox_cgbank')||0) % CG_BANKS.length;
+const cgB=()=>CG_BANKS[cgBank][1];
+const cgAid=id=>aid(cgB().base||'narody', id);
 function cgNewGame(){
-  const qs=shuffle([...NARODY.chgk]).slice(0, CG_SECTORS-2).map(q=>({kind:'q', q}));
-  const bbs=shuffle([...NARODY.blackbox]).slice(0,2).map(q=>({kind:'bb', q}));
+  $('cgTheme').textContent='Тема: '+CG_BANKS[cgBank][0];
+  const qs=shuffle([...cgB().chgk]).slice(0, CG_SECTORS-2).map(q=>({kind:'q', q}));
+  const bbs=shuffle([...cgB().blackbox]).slice(0,2).map(q=>({kind:'bb', q}));
   cg={ sectors:shuffle([...qs,...bbs]), zn:0, zr:0, rot:(cg?cg.rot:0), cur:null, hint:0, busy:false };
   cgDrawWheel(); cgScore(); cgShowWheel();
 }
@@ -1089,13 +1187,13 @@ function cgOpen(i){
   $('cgHint').style.display = bb ? '' : 'none';
   $('cgHint').disabled=false; $('cgHint').textContent='💡 Подсказка 1';
   if(bb){ tone(220,0.6,0,'sawtooth',0.12); tone(165,0.9,0.4,'sawtooth',0.12); say('Внимание! Чёрный ящик!','bb'); }
-  else { $('cgQText').textContent=s.q.p; say(s.q.p, s.q.id); }
+  else { $('cgQText').textContent=s.q.p; say(s.q.p, cgAid(s.q.id)); }
 }
 function cgNextHint(){
   const s=cg.sectors[cg.cur]; if(s.kind!=='bb' || cg.hint>=s.q.h.length) return;
   const h=s.q.h[cg.hint]; cg.hint++;
   const li=document.createElement('li'); li.textContent=cg.hint+'. '+h; $('cgHints').appendChild(li);
-  say(h, `${s.q.id}_h${cg.hint}`);
+  say(h, cgAid(`${s.q.id}_h${cg.hint}`));
   if(cg.hint>=s.q.h.length){ $('cgHint').disabled=true; $('cgHint').textContent='Подсказки всё'; }
   else $('cgHint').textContent='💡 Подсказка '+(cg.hint+1);
 }
@@ -1123,8 +1221,8 @@ function cgReveal(){
   $('cgTimer').style.display='none'; $('cgBox').style.display='none';
   $('cgA').textContent=s.q.a;
   const im=$('cgImg');
-  if(s.q.img){ im.src='narody/img/'+s.q.img+'.jpg'; im.style.display=''; } else { im.removeAttribute('src'); im.style.display='none'; }
-  say('Правильный ответ: '+s.q.a, s.q.id+'_a');
+  if(s.q.img){ im.src=imgPath(cgB().base,s.q.img); im.style.display=''; } else { im.removeAttribute('src'); im.style.display='none'; }
+  say('Правильный ответ: '+s.q.a, cgAid(s.q.id+'_a'));
   setTimeout(()=>$('cgAnswer').scrollIntoView({behavior:'smooth', block:'end'}), 50);
 }
 function cgPoint(toZn){
@@ -1151,7 +1249,8 @@ $('cgGo').onclick=cgStartTimer;
 $('cgShow').onclick=cgReveal;
 $('cgYes').onclick=()=>cgPoint(true);
 $('cgNo').onclick=()=>cgPoint(false);
-$('cgSpeak').onclick=()=>{ const s=cg.sectors[cg.cur]; if(s && s.kind==='q') say(s.q.p, s.q.id); };
+$('cgSpeak').onclick=()=>{ const s=cg.sectors[cg.cur]; if(s && s.kind==='q') say(s.q.p, cgAid(s.q.id)); };
+$('cgTheme').onclick=()=>{ cgBank=(cgBank+1)%CG_BANKS.length; localStorage.setItem('fox_cgbank',cgBank); cgNewGame(); };
 
 /* ===================== СКОРОСТЬ ГОЛОСА ===================== */
 function vrateLabel(){ const r=VRATES.find(x=>x[0]===VRATE)||VRATES[1]; $('vrateBtn').textContent='🔊 Скорость голоса: '+r[1]; }

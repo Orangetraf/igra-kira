@@ -4,7 +4,7 @@
 import hashlib, json, os, pathlib
 root=pathlib.Path(__file__).parent
 files=['index.html','manifest.webmanifest']
-for sub in ['geroi','narody']:
+for sub in ['geroi','narody','kostyum']:
     for p in sorted((root/sub).rglob('*')):
         rel=p.relative_to(root).as_posix()
         if p.is_file() and not rel.startswith(('geroi/src/','narody/voices/')) and not p.name.startswith('.'):
